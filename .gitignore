@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# Honeypot runtime data and captured logs.
+logs/
+data/
+*.db
+# GeoLite2 databases are not redistributable; users supply their own.
+GeoLite2*.mmdb
