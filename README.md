@@ -205,3 +205,11 @@ offline.
 
 > Note: if your shell exports a global `PYTHONPATH` (e.g. a ROS/conda setup), run
 > commands with `PYTHONPATH=` so the virtualenv stays isolated.
+
+## Dashboard security defaults
+
+Defaults live in `ui/security.py` and are covered by `tests/test_ui_security.py`:
+
+- **Origins**: Socket.IO accepts same-origin connections only. Add explicit origins with `DASHBOARD_ORIGINS=http://host:port,...`; `*` is refused.
+- **Secret key**: read from `SECRET_KEY`. If unset, a random per-process key is generated, never a fixed default.
+- **Bind**: the dashboard listens on loopback. A non-loopback host is refused unless `DASHBOARD_ALLOW_REMOTE=1` is set, and Werkzeug's dev server is only enabled on loopback, so remote exposure needs a production WSGI server.

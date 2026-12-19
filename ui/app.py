@@ -27,10 +27,11 @@ from flask_socketio import SocketIO
 
 from core.config import HoneypotConfig
 from honeypot import Honeypot
+from ui.security import allowed_origins, resolve_secret_key, run_kwargs
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-honeypot")
-socketio = SocketIO(app, async_mode="threading", cors_allowed_origins="*")
+app.config["SECRET_KEY"] = resolve_secret_key()
+socketio = SocketIO(app, async_mode="threading", cors_allowed_origins=allowed_origins())
 
 # Thread-safe bridge from the asyncio honeypot thread to the Socket.IO emitter.
 _bridge: "queue.Queue[tuple[str, dict]]" = queue.Queue(maxsize=10000)
@@ -189,4 +190,4 @@ if __name__ == "__main__":
     _ensure_emitter()
     print("Dashboard on http://127.0.0.1:5000")
     socketio.run(app, host="127.0.0.1", port=5000, debug=False,
-                 allow_unsafe_werkzeug=True)
+                 **run_kwargs("127.0.0.1"))
