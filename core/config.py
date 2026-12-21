@@ -29,9 +29,9 @@ class AlertConfig:
     """Thresholds for the sliding-window alert detectors (see enrich/alerts.py)."""
 
     window_seconds: float = 60.0
-    brute_force_logins: int = 5      # failed/total logins from one IP -> brute force
-    spray_passwords: int = 5         # distinct passwords from one IP -> spray
-    multi_service: int = 3           # distinct services hit from one IP -> scan
+    brute_force_logins: int = 5  # failed/total logins from one IP -> brute force
+    spray_passwords: int = 5  # distinct passwords from one IP -> spray
+    multi_service: int = 3  # distinct services hit from one IP -> scan
 
 
 @dataclass
@@ -48,8 +48,7 @@ class HoneypotConfig:
 
     # Geolocation. geoip_db points at a MaxMind GeoLite2-City .mmdb if available;
     # geo_online enables the ip-api.com fallback when the DB is absent.
-    geoip_db: str | None = field(
-        default_factory=lambda: os.environ.get("GEOIP_DB") or None)
+    geoip_db: str | None = field(default_factory=lambda: os.environ.get("GEOIP_DB") or None)
     geo_online: bool = True
 
     # SSH/FTP login policy. When True, any credentials are accepted (more captured

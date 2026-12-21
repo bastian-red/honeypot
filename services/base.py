@@ -9,10 +9,24 @@ small and unit-testable in isolation.
 
 from __future__ import annotations
 
-import asyncio
-from typing import Any, Callable
+import socket
+from collections.abc import Sequence
+from typing import Any, Callable, Protocol
 
 from core.events import Event
+
+
+class _Listener(Protocol):
+    """What a service needs from its listener: asyncio.Server, or asyncssh's
+    SSHAcceptor, which wraps one and forwards ``sockets`` to it."""
+
+    @property
+    def sockets(self) -> Sequence[socket.socket]: ...
+
+    def close(self) -> None: ...
+
+    async def wait_closed(self) -> None: ...
+
 
 EmitFn = Callable[[Event], None]
 
@@ -24,7 +38,7 @@ class BaseService:
         self.host = host
         self.port = port
         self.emit = emit
-        self._server: asyncio.AbstractServer | None = None
+        self._server: _Listener | None = None
 
     async def start(self) -> None:  # pragma: no cover - overridden
         raise NotImplementedError
@@ -42,8 +56,6 @@ class BaseService:
             return self.port
         return self._server.sockets[0].getsockname()[1]
 
-    def emit_event(self, event_kind: str, peer: tuple[str, int],
-                   **data: Any) -> None:
+    def emit_event(self, event_kind: str, peer: tuple[str, int], **data: Any) -> None:
         ip, port = (peer[0], peer[1]) if peer else ("0.0.0.0", 0)
-        self.emit(Event(service=self.name, event=event_kind,
-                        src_ip=ip, src_port=port, data=data))
+        self.emit(Event(service=self.name, event=event_kind, src_ip=ip, src_port=port, data=data))

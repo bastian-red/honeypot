@@ -30,15 +30,20 @@ from services.ssh import SSHService
 
 
 class Honeypot:
-    def __init__(self, config: HoneypotConfig,
-                 on_event: Optional[Callable[[Event], None]] = None,
-                 on_alert: Optional[Callable[[Alert], None]] = None) -> None:
+    def __init__(
+        self,
+        config: HoneypotConfig,
+        on_event: Optional[Callable[[Event], None]] = None,
+        on_alert: Optional[Callable[[Alert], None]] = None,
+    ) -> None:
         self.config = config
         config.ensure_dirs()
         self.store = HoneypotStore(config.db_path, config.log_dir)
         self.geo = GeoResolver(
-            config.geoip_db, config.geo_online,
-            cache_path=os.path.join(config.data_dir, "geo_cache.json"))
+            config.geoip_db,
+            config.geo_online,
+            cache_path=os.path.join(config.data_dir, "geo_cache.json"),
+        )
         self.alerts = AlertEngine(config.alerts)
         self.on_event = on_event
         self.on_alert = on_alert
@@ -52,9 +57,15 @@ class Honeypot:
         c = self.config
         self.services = []
         if c.ssh.enabled and c.ssh.port:
-            self.services.append(SSHService(
-                c.ssh.host, c.ssh.port, self._emit,
-                host_key_path=c.host_key_path, accept_logins=c.accept_logins))
+            self.services.append(
+                SSHService(
+                    c.ssh.host,
+                    c.ssh.port,
+                    self._emit,
+                    host_key_path=c.host_key_path,
+                    accept_logins=c.accept_logins,
+                )
+            )
         if c.http.enabled and c.http.port:
             self.services.append(HTTPService(c.http.host, c.http.port, self._emit))
         if c.ftp.enabled and c.ftp.port:
@@ -78,8 +89,7 @@ class Honeypot:
             event = await self._queue.get()
             try:
                 if event.src_ip:
-                    event.geo = await loop.run_in_executor(
-                        None, self.geo.lookup, event.src_ip)
+                    event.geo = await loop.run_in_executor(None, self.geo.lookup, event.src_ip)
                 self.store.record_event(event)
                 if self.on_event:
                     self.on_event(event)
@@ -107,8 +117,10 @@ class Honeypot:
         self.store.close()
 
     def describe(self) -> list[str]:
-        return [f"{svc.name.upper():4} listening on "
-                f"{svc.host}:{svc.bound_port}" for svc in self.services]
+        return [
+            f"{svc.name.upper():4} listening on {svc.host}:{svc.bound_port}"
+            for svc in self.services
+        ]
 
     async def serve_forever(self) -> None:
         await self.start()
@@ -135,16 +147,15 @@ def build_config(args: argparse.Namespace) -> HoneypotConfig:
 
 def add_run_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--host", default="0.0.0.0", help="bind address")
-    parser.add_argument("--ssh", type=int, default=2222,
-                        help="SSH port (0 to disable)")
-    parser.add_argument("--http", type=int, default=8080,
-                        help="HTTP port (0 to disable)")
-    parser.add_argument("--ftp", type=int, default=2121,
-                        help="FTP port (0 to disable)")
-    parser.add_argument("--geoip-db", default=None,
-                        help="path to a MaxMind GeoLite2-City .mmdb")
-    parser.add_argument("--no-online", action="store_true",
-                        help="disable the ip-api.com online geolocation fallback")
+    parser.add_argument("--ssh", type=int, default=2222, help="SSH port (0 to disable)")
+    parser.add_argument("--http", type=int, default=8080, help="HTTP port (0 to disable)")
+    parser.add_argument("--ftp", type=int, default=2121, help="FTP port (0 to disable)")
+    parser.add_argument("--geoip-db", default=None, help="path to a MaxMind GeoLite2-City .mmdb")
+    parser.add_argument(
+        "--no-online",
+        action="store_true",
+        help="disable the ip-api.com online geolocation fallback",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

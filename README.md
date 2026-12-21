@@ -1,5 +1,7 @@
 # Honeypot (SSH / HTTP / FTP)
 
+[![CI](https://github.com/bastian-red/honeypot/actions/workflows/ci.yml/badge.svg)](https://github.com/bastian-red/honeypot/actions/workflows/ci.yml)
+
 An educational, medium-interaction honeypot written in Python with `asyncio` and
 [asyncssh](https://asyncssh.readthedocs.io/). It exposes fake SSH, HTTP, and FTP
 services, records every connection, credential, command, and request into
@@ -192,6 +194,12 @@ These are git-ignored. The fake shell and FTP/HTTP responders never touch the re
 filesystem; `cat /etc/passwd` returns a canned fake file.
 
 ## Tests
+
+The test and lint tools are dev-only dependencies:
+
+```bash
+pip install -r requirements-dev.txt
+```
 
 ```bash
 pytest -q

@@ -19,19 +19,16 @@ BANNER = "220 (vsFTPd 3.0.3)\r\n"
 class FTPService(BaseService):
     name = "ftp"
 
-    def __init__(self, host: str, port: int, emit,
-                 accept_logins: bool = False) -> None:
+    def __init__(self, host: str, port: int, emit, accept_logins: bool = False) -> None:
         super().__init__(host, port, emit)
         # FTP defaults to rejecting (most honeypot value is in the attempt itself);
         # accept_logins can flip it to 230 to observe follow-up commands.
         self.accept_logins = accept_logins
 
     async def start(self) -> None:
-        self._server = await asyncio.start_server(
-            self._handle, self.host, self.port)
+        self._server = await asyncio.start_server(self._handle, self.host, self.port)
 
-    async def _handle(self, reader: asyncio.StreamReader,
-                      writer: asyncio.StreamWriter) -> None:
+    async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         peer = writer.get_extra_info("peername") or ("0.0.0.0", 0)
         self.emit_event("connect", peer)
         username = ""
@@ -70,8 +67,7 @@ class FTPService(BaseService):
             return "331 Please specify the password.\r\n", arg, False
         if cmd == "PASS":
             accepted = self.accept_logins
-            self.emit_event("login", peer, username=username, password=arg,
-                            success=accepted)
+            self.emit_event("login", peer, username=username, password=arg, success=accepted)
             if accepted:
                 return "230 Login successful.\r\n", username, False
             return "530 Login incorrect.\r\n", username, False

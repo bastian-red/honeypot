@@ -23,13 +23,14 @@ async def _scenario():
     await svc.start()
     port = svc.bound_port
 
-    get_resp = await _request(
-        port, b"GET /admin HTTP/1.1\r\nHost: t\r\nUser-Agent: nmap\r\n\r\n")
+    get_resp = await _request(port, b"GET /admin HTTP/1.1\r\nHost: t\r\nUser-Agent: nmap\r\n\r\n")
 
     body = b"username=admin&password=hunter2"
-    post = (b"POST /login HTTP/1.1\r\nHost: t\r\n"
-            b"Content-Type: application/x-www-form-urlencoded\r\n"
-            b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body)
+    post = (
+        b"POST /login HTTP/1.1\r\nHost: t\r\n"
+        b"Content-Type: application/x-www-form-urlencoded\r\n"
+        b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body
+    )
     post_resp = await _request(port, post)
 
     await svc.stop()
@@ -43,8 +44,7 @@ def test_http_captures_request_and_login():
     assert b"Server: Apache" in get_resp
 
     requests = [e for e in events if e.event == "request"]
-    assert any(e.data["path"] == "/admin" and e.data["user_agent"] == "nmap"
-               for e in requests)
+    assert any(e.data["path"] == "/admin" and e.data["user_agent"] == "nmap" for e in requests)
 
     logins = [e for e in events if e.event == "login"]
     assert len(logins) == 1
@@ -59,9 +59,10 @@ def test_http_basic_auth_captured():
         svc = HTTPService("127.0.0.1", 0, events.append)
         await svc.start()
         # base64("root:toor") = cm9vdDp0b29y
-        await _request(svc.bound_port,
-                       b"GET / HTTP/1.1\r\nHost: t\r\n"
-                       b"Authorization: Basic cm9vdDp0b29y\r\n\r\n")
+        await _request(
+            svc.bound_port,
+            b"GET / HTTP/1.1\r\nHost: t\r\nAuthorization: Basic cm9vdDp0b29y\r\n\r\n",
+        )
         await svc.stop()
         return events
 

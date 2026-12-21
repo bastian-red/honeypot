@@ -67,10 +67,12 @@ def run_command(line: str, state: ShellState) -> tuple[str, str]:
         return state.username + "\n", "recon"
 
     if cmd == "id":
-        return (f"uid=0({state.username}) gid=0(root) groups=0(root)\n"
-                if state.username == "root"
-                else f"uid=1000({state.username}) gid=1000({state.username}) "
-                     f"groups=1000({state.username})\n"), "recon"
+        return (
+            f"uid=0({state.username}) gid=0(root) groups=0(root)\n"
+            if state.username == "root"
+            else f"uid=1000({state.username}) gid=1000({state.username}) "
+            f"groups=1000({state.username})\n"
+        ), "recon"
 
     if cmd == "pwd":
         return state.cwd + "\n", ""
@@ -80,8 +82,7 @@ def run_command(line: str, state: ShellState) -> tuple[str, str]:
 
     if cmd == "uname":
         if "-a" in args:
-            return ("Linux srv01 5.15.0-91-generic #101-Ubuntu SMP "
-                    "x86_64 GNU/Linux\n"), "recon"
+            return ("Linux srv01 5.15.0-91-generic #101-Ubuntu SMP x86_64 GNU/Linux\n"), "recon"
         return "Linux\n", "recon"
 
     if cmd == "ls":
@@ -93,26 +94,30 @@ def run_command(line: str, state: ShellState) -> tuple[str, str]:
 
     if cmd == "cat":
         if args and args[0] in ("/etc/passwd", "/etc/shadow"):
-            return (FAKE_PASSWD if args[0] == "/etc/passwd"
-                    else "cat: /etc/shadow: Permission denied\n"), "recon"
+            return (
+                FAKE_PASSWD if args[0] == "/etc/passwd" else "cat: /etc/shadow: Permission denied\n"
+            ), "recon"
         target = args[0] if args else ""
         return f"cat: {target}: No such file or directory\n", ""
 
     if cmd in ("wget", "curl"):
         url = next((a for a in args if a.startswith("http")), "")
-        return ("", "download") if not url else (
-            f"--{url}-- connecting... saved.\n", "download")
+        return ("", "download") if not url else (f"--{url}-- connecting... saved.\n", "download")
 
     if cmd in ("ps", "top"):
-        return ("  PID TTY          TIME CMD\n"
-                "    1 ?        00:00:01 systemd\n"
-                "  812 ?        00:00:00 sshd\n"), "recon"
+        return (
+            "  PID TTY          TIME CMD\n"
+            "    1 ?        00:00:01 systemd\n"
+            "  812 ?        00:00:00 sshd\n"
+        ), "recon"
 
     if cmd in ("crontab", "systemctl", "service"):
         return "", "persist"
 
     if cmd in ("free", "df"):
-        return ("              total        used        free\n"
-                "Mem:        2048000      512000     1536000\n"), "recon"
+        return (
+            "              total        used        free\n"
+            "Mem:        2048000      512000     1536000\n"
+        ), "recon"
 
     return f"-bash: {cmd}: command not found\n", ""

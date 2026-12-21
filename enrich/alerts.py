@@ -9,7 +9,6 @@ packet.
 
 from __future__ import annotations
 
-import time
 from collections import defaultdict, deque
 from typing import Optional
 
@@ -37,8 +36,8 @@ class AlertEngine:
         n_services = len({v for _, v in self._services[ip]})
         if n_services >= self.config.multi_service:
             a = self._maybe_fire(
-                ip, "service_scan", now,
-                f"{ip} probed {n_services} distinct services", n_services)
+                ip, "service_scan", now, f"{ip} probed {n_services} distinct services", n_services
+            )
             if a:
                 alerts.append(a)
 
@@ -47,9 +46,12 @@ class AlertEngine:
             n_logins = len(self._logins[ip])
             if n_logins >= self.config.brute_force_logins:
                 a = self._maybe_fire(
-                    ip, "brute_force", now,
-                    f"{ip} made {n_logins} login attempts in "
-                    f"{int(self.config.window_seconds)}s", n_logins)
+                    ip,
+                    "brute_force",
+                    now,
+                    f"{ip} made {n_logins} login attempts in {int(self.config.window_seconds)}s",
+                    n_logins,
+                )
                 if a:
                     alerts.append(a)
 
@@ -59,8 +61,8 @@ class AlertEngine:
                 n_pw = len({v for _, v in self._passwords[ip]})
                 if n_pw >= self.config.spray_passwords:
                     a = self._maybe_fire(
-                        ip, "password_spray", now,
-                        f"{ip} tried {n_pw} distinct passwords", n_pw)
+                        ip, "password_spray", now, f"{ip} tried {n_pw} distinct passwords", n_pw
+                    )
                     if a:
                         alerts.append(a)
 
@@ -72,8 +74,9 @@ class AlertEngine:
         while dq and dq[0][0] < cutoff:
             dq.popleft()
 
-    def _maybe_fire(self, ip: str, kind: str, now: float, detail: str,
-                    count: int) -> Optional[Alert]:
+    def _maybe_fire(
+        self, ip: str, kind: str, now: float, detail: str, count: int
+    ) -> Optional[Alert]:
         key = (ip, kind)
         last = self._last_fired.get(key, 0.0)
         if now - last < self.config.window_seconds:

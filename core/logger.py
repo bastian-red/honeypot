@@ -78,9 +78,18 @@ class HoneypotStore:
                 "INSERT INTO events (ts, service, event, src_ip, src_port, "
                 "username, password, command, country, data) "
                 "VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (event.ts, event.service, event.event, event.src_ip,
-                 event.src_port, data.get("username"), data.get("password"),
-                 data.get("command"), country, json.dumps(d)),
+                (
+                    event.ts,
+                    event.service,
+                    event.event,
+                    event.src_ip,
+                    event.src_port,
+                    data.get("username"),
+                    data.get("password"),
+                    data.get("command"),
+                    country,
+                    json.dumps(d),
+                ),
             )
             self._conn.commit()
 
@@ -90,8 +99,7 @@ class HoneypotStore:
             with open(self._jsonl_path(alert.ts), "a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"type": "alert", **d}) + "\n")
             self._conn.execute(
-                "INSERT INTO alerts (ts, kind, src_ip, detail, count) "
-                "VALUES (?,?,?,?,?)",
+                "INSERT INTO alerts (ts, kind, src_ip, detail, count) VALUES (?,?,?,?,?)",
                 (alert.ts, alert.kind, alert.src_ip, alert.detail, alert.count),
             )
             self._conn.commit()
@@ -108,8 +116,8 @@ class HoneypotStore:
     def recent_alerts(self, limit: int = 50) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT ts, kind, src_ip, detail, count FROM alerts "
-                "ORDER BY id DESC LIMIT ?", (limit,)
+                "SELECT ts, kind, src_ip, detail, count FROM alerts ORDER BY id DESC LIMIT ?",
+                (limit,),
             ).fetchall()
         return [dict(r) for r in rows][::-1]
 
@@ -118,11 +126,10 @@ class HoneypotStore:
         with self._lock:
             c = self._conn
             total = c.execute("SELECT COUNT(*) n FROM events").fetchone()["n"]
-            unique_ips = c.execute(
-                "SELECT COUNT(DISTINCT src_ip) n FROM events").fetchone()["n"]
+            unique_ips = c.execute("SELECT COUNT(DISTINCT src_ip) n FROM events").fetchone()["n"]
             per_service = {
-                r["service"]: r["n"] for r in c.execute(
-                    "SELECT service, COUNT(*) n FROM events GROUP BY service")
+                r["service"]: r["n"]
+                for r in c.execute("SELECT service, COUNT(*) n FROM events GROUP BY service")
             }
             top_ips = self._top(c, "src_ip")
             top_users = self._top(c, "username", where="username IS NOT NULL")
@@ -130,7 +137,8 @@ class HoneypotStore:
             top_commands = self._top(c, "command", where="command IS NOT NULL")
             countries = self._top(c, "country", where="country IS NOT NULL", limit=20)
             geo_points = [
-                dict(r) for r in c.execute(
+                dict(r)
+                for r in c.execute(
                     "SELECT DISTINCT src_ip, "
                     "json_extract(data,'$.geo.lat') lat, "
                     "json_extract(data,'$.geo.lon') lon, "
@@ -153,12 +161,14 @@ class HoneypotStore:
         }
 
     @staticmethod
-    def _top(conn: sqlite3.Connection, column: str,
-             where: Optional[str] = None, limit: int = 10) -> list[dict[str, Any]]:
+    def _top(
+        conn: sqlite3.Connection, column: str, where: Optional[str] = None, limit: int = 10
+    ) -> list[dict[str, Any]]:
         clause = f"WHERE {where} " if where else ""
         rows = conn.execute(
             f"SELECT {column} AS value, COUNT(*) AS count FROM events "
-            f"{clause}GROUP BY {column} ORDER BY count DESC LIMIT ?", (limit,)
+            f"{clause}GROUP BY {column} ORDER BY count DESC LIMIT ?",
+            (limit,),
         ).fetchall()
         return [{"value": r["value"], "count": r["count"]} for r in rows]
 

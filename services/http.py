@@ -33,11 +33,9 @@ class HTTPService(BaseService):
     name = "http"
 
     async def start(self) -> None:
-        self._server = await asyncio.start_server(
-            self._handle, self.host, self.port)
+        self._server = await asyncio.start_server(self._handle, self.host, self.port)
 
-    async def _handle(self, reader: asyncio.StreamReader,
-                      writer: asyncio.StreamWriter) -> None:
+    async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         peer = writer.get_extra_info("peername") or ("0.0.0.0", 0)
         try:
             request = await self._read_request(reader)
@@ -82,11 +80,15 @@ class HTTPService(BaseService):
     def _log_request(self, peer, method, path, headers, body) -> None:
         creds = self._basic_auth(headers.get("authorization"))
         self.emit_event(
-            "request", peer, method=method, path=path,
+            "request",
+            peer,
+            method=method,
+            path=path,
             user_agent=headers.get("user-agent", ""),
             host=headers.get("host", ""),
             username=creds[0] if creds else None,
-            password=creds[1] if creds else None)
+            password=creds[1] if creds else None,
+        )
 
     def _route(self, method, path, peer, headers, body):
         if method == "POST" and path.rstrip("/") in ("/login", "/admin"):
@@ -94,9 +96,14 @@ class HTTPService(BaseService):
             username = (form.get("username") or form.get("user") or [""])[0]
             password = (form.get("password") or form.get("pass") or [""])[0]
             self.emit_event(
-                "login", peer, method=method, path=path,
-                username=unquote(username), password=unquote(password),
-                success=False)
+                "login",
+                peer,
+                method=method,
+                path=path,
+                username=unquote(username),
+                password=unquote(password),
+                success=False,
+            )
             return "401 Unauthorized", LOGIN_PAGE
         if path.rstrip("/") in ("", "/admin", "/login"):
             return "200 OK", LOGIN_PAGE
@@ -114,8 +121,7 @@ class HTTPService(BaseService):
             return None
 
     @staticmethod
-    def _write_response(writer: asyncio.StreamWriter, status: str,
-                        body: str) -> None:
+    def _write_response(writer: asyncio.StreamWriter, status: str, body: str) -> None:
         payload = body.encode("utf-8")
         head = (
             f"HTTP/1.1 {status}\r\n"

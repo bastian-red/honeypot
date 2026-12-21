@@ -20,21 +20,22 @@ import os
 import threading
 from typing import Any, Optional
 
-UNKNOWN: dict[str, Any] = {"country": "Unknown", "country_code": None,
-                           "lat": None, "lon": None}
+UNKNOWN: dict[str, Any] = {"country": "Unknown", "country_code": None, "lat": None, "lon": None}
 
 
 class GeoResolver:
-    def __init__(self, db_path: Optional[str] = None, online: bool = True,
-                 cache_path: Optional[str] = None) -> None:
+    def __init__(
+        self, db_path: Optional[str] = None, online: bool = True, cache_path: Optional[str] = None
+    ) -> None:
         self.online = online
         self.cache_path = cache_path
         self._lock = threading.Lock()
         self._cache: dict[str, dict[str, Any]] = {}
-        self._reader = None
+        self._reader: Any = None  # geoip2.database.Reader when a DB loads
         if db_path:
             try:
                 import geoip2.database
+
                 self._reader = geoip2.database.Reader(db_path)
             except Exception:
                 # Missing/corrupt DB is non-fatal; we fall through to online/local.
@@ -80,13 +81,19 @@ class GeoResolver:
             addr = ipaddress.ip_address(ip)
         except ValueError:
             return dict(UNKNOWN)
-        if addr.is_private or addr.is_loopback or addr.is_reserved or \
-                addr.is_link_local or addr.is_multicast:
-            return {"country": "Local", "country_code": "LO",
-                    "lat": None, "lon": None}
+        if (
+            addr.is_private
+            or addr.is_loopback
+            or addr.is_reserved
+            or addr.is_link_local
+            or addr.is_multicast
+        ):
+            return {"country": "Local", "country_code": "LO", "lat": None, "lon": None}
         return None
 
     def _from_db(self, ip: str) -> Optional[dict[str, Any]]:
+        if self._reader is None:
+            return None
         try:
             resp = self._reader.city(ip)
             return {
@@ -101,6 +108,7 @@ class GeoResolver:
     def _from_api(self, ip: str) -> Optional[dict[str, Any]]:
         try:
             import requests
+
             r = requests.get(
                 f"http://ip-api.com/json/{ip}",
                 params={"fields": "status,country,countryCode,lat,lon"},

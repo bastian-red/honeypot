@@ -65,15 +65,15 @@ class HoneypotRunner:
         self.honeypot = Honeypot(
             self.config,
             on_event=lambda e: _sink("event", e.to_dict()),
-            on_alert=lambda a: _sink("alert", a.to_dict()))
+            on_alert=lambda a: _sink("alert", a.to_dict()),
+        )
         self.loop.run_until_complete(self.honeypot.start())
         self._ready.set()
         self.loop.run_forever()
 
     def stop(self) -> None:
         if self.loop and self.honeypot and self.running:
-            fut = asyncio.run_coroutine_threadsafe(
-                self.honeypot.stop(), self.loop)
+            fut = asyncio.run_coroutine_threadsafe(self.honeypot.stop(), self.loop)
             try:
                 fut.result(timeout=10)
             except Exception:
@@ -149,8 +149,7 @@ def api_events():
     if store is None:
         return jsonify({"events": [], "alerts": []})
     limit = int(request.args.get("limit", 200))
-    return jsonify({"events": store.recent_events(limit),
-                    "alerts": store.recent_alerts(50)})
+    return jsonify({"events": store.recent_events(limit), "alerts": store.recent_alerts(50)})
 
 
 @app.route("/api/status")
@@ -161,8 +160,7 @@ def api_status():
 @app.route("/honeypot/start", methods=["POST"])
 def honeypot_start():
     runner.start()
-    return jsonify({"ok": True, "running": runner.running,
-                    "services": runner.describe()})
+    return jsonify({"ok": True, "running": runner.running, "services": runner.describe()})
 
 
 @app.route("/honeypot/stop", methods=["POST"])
@@ -176,11 +174,14 @@ def on_connect():
     _ensure_emitter()
     store = _store()
     if store is not None:
-        socketio.emit("snapshot", {
-            "events": store.recent_events(200),
-            "alerts": store.recent_alerts(50),
-            "stats": store.stats(),
-        })
+        socketio.emit(
+            "snapshot",
+            {
+                "events": store.recent_events(200),
+                "alerts": store.recent_alerts(50),
+                "stats": store.stats(),
+            },
+        )
 
 
 if __name__ == "__main__":
@@ -189,5 +190,4 @@ if __name__ == "__main__":
         print(line)
     _ensure_emitter()
     print("Dashboard on http://127.0.0.1:5000")
-    socketio.run(app, host="127.0.0.1", port=5000, debug=False,
-                 **run_kwargs("127.0.0.1"))
+    socketio.run(app, host="127.0.0.1", port=5000, debug=False, **run_kwargs("127.0.0.1"))

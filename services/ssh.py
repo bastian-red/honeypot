@@ -61,16 +61,21 @@ class _HoneypotSSHServer(asyncssh.SSHServer):
     def validate_password(self, username: str, password: str) -> bool:
         accepted = self._service.accept_logins
         self._service.emit_event(
-            "login", self._peer or ("0.0.0.0", 0),
-            username=username, password=password, success=accepted)
+            "login",
+            self._peer or ("0.0.0.0", 0),
+            username=username,
+            password=password,
+            success=accepted,
+        )
         return accepted
 
 
 class SSHService(BaseService):
     name = "ssh"
 
-    def __init__(self, host: str, port: int, emit, host_key_path: str,
-                 accept_logins: bool = True) -> None:
+    def __init__(
+        self, host: str, port: int, emit, host_key_path: str, accept_logins: bool = True
+    ) -> None:
         super().__init__(host, port, emit)
         self.host_key_path = host_key_path
         self.accept_logins = accept_logins
@@ -79,7 +84,8 @@ class SSHService(BaseService):
     async def start(self) -> None:
         self._server = await asyncssh.create_server(
             lambda: _HoneypotSSHServer(self),
-            self.host, self.port,
+            self.host,
+            self.port,
             server_host_keys=[self._host_key],
             server_version=SERVER_VERSION,
             process_factory=self._handle_session,
@@ -97,8 +103,7 @@ class SSHService(BaseService):
             process.exit(0)
             return
 
-        process.stdout.write(
-            "Welcome to Ubuntu 22.04.3 LTS (GNU/Linux 5.15.0 x86_64)\r\n\r\n")
+        process.stdout.write("Welcome to Ubuntu 22.04.3 LTS (GNU/Linux 5.15.0 x86_64)\r\n\r\n")
         process.stdout.write(state.prompt)
         try:
             async for line in process.stdin:
@@ -118,10 +123,15 @@ class SSHService(BaseService):
         if not line.strip():
             return ""
         output, intent = run_command(line, state)
-        self.emit(Event(service=self.name, event="command",
-                        src_ip=peer[0], src_port=peer[1],
-                        data={"command": line, "intent": intent,
-                              "username": state.username}))
+        self.emit(
+            Event(
+                service=self.name,
+                event="command",
+                src_ip=peer[0],
+                src_port=peer[1],
+                data={"command": line, "intent": intent, "username": state.username},
+            )
+        )
         if output:
             process.stdout.write(output)
         return intent

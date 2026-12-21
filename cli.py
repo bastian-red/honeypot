@@ -33,6 +33,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
 
 def _cmd_stats(args: argparse.Namespace) -> int:
     from core.logger import HoneypotStore
+
     config = HoneypotConfig()
     if not os.path.exists(config.db_path):
         print("No data yet. Run the honeypot first.")
@@ -42,8 +43,10 @@ def _cmd_stats(args: argparse.Namespace) -> int:
     print(f"Total events : {s['total']}")
     print(f"Unique IPs   : {s['unique_ips']}")
     print(f"Alerts       : {s['alerts']}")
-    print("Per service  : " + ", ".join(
-        f"{k}={v}" for k, v in sorted(s["per_service"].items())) or "-")
+    print(
+        "Per service  : " + ", ".join(f"{k}={v}" for k, v in sorted(s["per_service"].items()))
+        or "-"
+    )
     _print_top("Top source IPs", s["top_ips"])
     _print_top("Top usernames", s["top_usernames"])
     _print_top("Top passwords", s["top_passwords"])
@@ -110,13 +113,12 @@ def _print_jsonl(line: str) -> None:
     geo = (rec.get("geo") or {}).get("country", "?")
     data = rec.get("data") or {}
     detail = data.get("command") or _login_detail(data) or data.get("path") or ""
-    print(f"{ts} {rec['service']:4} {rec['event']:10} "
-          f"{rec['src_ip']:<15} [{geo}] {detail}")
+    print(f"{ts} {rec['service']:4} {rec['event']:10} {rec['src_ip']:<15} [{geo}] {detail}")
 
 
 def _login_detail(data: dict) -> str:
     if data.get("username") is not None or data.get("password") is not None:
-        return f"{data.get('username','')}:{data.get('password','')}"
+        return f"{data.get('username', '')}:{data.get('password', '')}"
     return ""
 
 
