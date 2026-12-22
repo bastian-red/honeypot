@@ -1,0 +1,23 @@
+services:
+  honeypot:
+    build: .
+    init: true
+    # Loopback only. The dashboard has no login, so do not publish 5000 wider.
+    ports:
+      - "127.0.0.1:5000:5000"
+      - "127.0.0.1:2222:2222"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:2121:2121"
+    environment:
+      # Empty means a random key per start; set it to keep sessions across restarts.
+      SECRET_KEY: ${SECRET_KEY:-}
+    volumes:
+      - data:/app/data
+      - logs:/app/logs
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  data:
+  logs:

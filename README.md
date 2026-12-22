@@ -152,6 +152,19 @@ firing brute-force / spray / scan alerts. Try a manual login too:
 ssh -p 2222 root@127.0.0.1     # any password is accepted; type commands, then exit
 ```
 
+### Docker
+
+```bash
+docker compose up --build        # dashboard on http://127.0.0.1:5000
+```
+
+This starts the SSH, HTTP and FTP services and the dashboard in one unprivileged container
+with every capability dropped. All ports are published on loopback only, so nothing is
+exposed until you edit `compose.yaml`; expose the three service ports if you want real
+traffic, never 5000. Events and logs live in named volumes. Behind Docker's port publishing
+the source address can be the bridge gateway rather than the attacker: check it on your host
+before trusting the per-IP alerts.
+
 ## Geolocation
 
 Resolution order per IP, with graceful degradation at every step:
