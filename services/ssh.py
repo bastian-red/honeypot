@@ -90,6 +90,12 @@ class SSHService(BaseService):
             server_version=SERVER_VERSION,
             process_factory=self._handle_session,
             encoding="utf-8",
+            # asyncssh 2.25 limits guesses, sessions and waiting connections, and drops
+            # SHA-1 host keys. A real server wants that; here each one loses an attacker.
+            server_host_key_algs="*",
+            max_startups=None,
+            max_auth_tries=None,
+            max_sessions=None,
         )
 
     async def _handle_session(self, process: asyncssh.SSHServerProcess) -> None:

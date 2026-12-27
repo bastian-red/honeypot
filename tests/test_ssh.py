@@ -81,3 +81,66 @@ def test_ssh_interactive_shell_logs_commands(tmp_path):
     events = asyncio.run(scenario())
     commands = [e.data["command"] for e in events if e.event == "command"]
     assert "uname -a" in commands
+
+
+def test_ssh_records_every_guess_of_a_long_brute_force(tmp_path):
+    guesses = [f"guess-{n}" for n in range(20)]
+
+    class Guesser(asyncssh.SSHClient):
+        def __init__(self):
+            self._left = iter(guesses)
+
+        def password_auth_requested(self):
+            return next(self._left, None)
+
+    async def scenario():
+        events = []
+        svc = _make_service(tmp_path, events, accept=False)
+        await svc.start()
+        with pytest.raises(asyncssh.PermissionDenied):
+            await asyncssh.connect(
+                "127.0.0.1",
+                svc.bound_port,
+                username="root",
+                known_hosts=None,
+                client_keys=None,
+                client_factory=Guesser,
+            )
+        await svc.stop()
+        return events
+
+    events = asyncio.run(scenario())
+    assert [e.data["password"] for e in events if e.event == "login"] == guesses
+
+
+def test_ssh_answers_many_attackers_that_have_not_logged_in(tmp_path):
+    async def scenario():
+        svc = _make_service(tmp_path, [])
+        await svc.start()
+        waiting = [await asyncio.open_connection("127.0.0.1", svc.bound_port) for _ in range(110)]
+        banners = await asyncio.gather(*(reader.readline() for reader, _ in waiting))
+        for _, writer in waiting:
+            writer.close()
+        await svc.stop()
+        return banners
+
+    assert all(banner.startswith(b"SSH-2.0-") for banner in asyncio.run(scenario()))
+
+
+def test_ssh_lets_in_an_old_client_that_only_knows_sha1(tmp_path):
+    async def scenario():
+        svc = _make_service(tmp_path, [])
+        await svc.start()
+        async with asyncssh.connect(
+            "127.0.0.1",
+            svc.bound_port,
+            username="root",
+            password="toor",
+            known_hosts=None,
+            server_host_key_algs=["ssh-rsa"],
+        ) as conn:
+            result = await conn.run("whoami", check=False)
+        await svc.stop()
+        return result
+
+    assert "root" in asyncio.run(scenario()).stdout
